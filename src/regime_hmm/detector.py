@@ -195,8 +195,12 @@ class MarketRegimeHMM:
 
         mu_r, s_r = features["log_return"].mean(), features["log_return"].std()
         mu_v, s_v = features["vol_20d"].mean(),    features["vol_20d"].std()
-        mu_h, s_h = features.get("hurst_index", pd.Series([0.5])).mean(), \
-                    features.get("hurst_index", pd.Series([0.0])).std()
+        # hurst_index is absent in 2D mode — use neutral defaults to avoid NaN in cost matrix
+        if "hurst_index" in features.columns and features["hurst_index"].std() > 1e-6:
+            mu_h = features["hurst_index"].mean()
+            s_h  = features["hurst_index"].std()
+        else:
+            mu_h, s_h = 0.5, 0.1  # neutral: Brownian ± small spread
 
         sr_pos = zsig("avg_ret",  mu_r, s_r)
         sr_neg = 1 - sr_pos
